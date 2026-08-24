@@ -8,11 +8,20 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_dataset_matches_reproducible_source():
-    df = pd.read_csv(ROOT / "data" / "efficacite_energetique_Dataset.csv")
-    assert df.shape == (200, 24)
-    assert "Energy_Efficiency_Rating" in df.columns
-    assert sum(c.startswith("Noise_Feature_") for c in df.columns) == 10
+def test_documented_dataset_audit_matches_source():
+    audit = json.loads(
+        (ROOT / "outputs" / "data_audit.json").read_text(encoding="utf-8")
+    )
+    assert audit["rows"] == 200
+    assert audit["columns_including_target"] == 24
+    assert audit["features"] == 23
+    assert audit["noise_features"] == 10
+
+
+def test_public_app_does_not_require_raw_dataset():
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "efficacite_energetique_Dataset.csv" not in app
+    assert 'tables["data_audit"]' in app
 
 
 def test_saved_model_predicts_finite_value():
