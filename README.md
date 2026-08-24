@@ -2,7 +2,7 @@
 
 **Aimrane Mejhoudi · Machine Learning · Master D3SI S1**
 
-A reproducible study of how regularization affects generalization on a small energy-efficiency regression dataset containing deliberately irrelevant features.
+A documented, deployable study of how regularization affects generalization on a small energy-efficiency regression dataset containing deliberately irrelevant features. The training workflow is reproducible when the locally supplied academic CSV is available.
 
 ## Main question
 
@@ -74,6 +74,8 @@ The local project dataset and original notebook contain **200 rows and 24 column
 
 ## Run the app
 
+The public demo uses the saved model, metrics and figures; it does **not** require the raw CSV.
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
@@ -83,8 +85,7 @@ streamlit run app.py
 
 ## Re-run the analysis
 
-Place the locally supplied `efficacite_energetique_Dataset.csv` in the `data/` directory,
-then run:
+Retraining is optional and is the only step that requires the source data. Place the locally supplied `efficacite_energetique_Dataset.csv` in the `data/` directory, then run:
 
 ```bash
 python src/train_and_evaluate.py
