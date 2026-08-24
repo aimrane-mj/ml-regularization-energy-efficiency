@@ -1,0 +1,50 @@
+{
+  "best_holdout_model": "ElasticNet",
+  "best_holdout_test_rmse": 5.791585507811551,
+  "best_holdout_test_r2": 0.8758045186284991,
+  "lasso_alpha_for_stability": 0.31622776601683794,
+  "classification_extension": {
+    "best_C": 5.62341325190349,
+    "accuracy": 0.76,
+    "macro_f1": 0.7544662309368192,
+    "macro_roc_auc_ovr": 0.9030005941770648
+  },
+  "deployment_model": {
+    "alpha": 0.16102620275609392,
+    "test_rmse": 5.817987762949628,
+    "test_mae": 4.708626052057726,
+    "test_r2": 0.8746695911006138,
+    "features": [
+      "Wall_Area",
+      "Roof_Area",
+      "Window_Area",
+      "Overall_Height",
+      "Outdoor_Temperature",
+      "Humidity",
+      "Orientation_East",
+      "Orientation_North",
+      "Orientation_South",
+      "Orientation_West",
+      "Glazing_Type_Type_A",
+      "Glazing_Type_Type_B",
+      "Glazing_Type_Type_C"
+    ],
+    "ablation": [
+      {
+        "feature_set": "Interpretable features only",
+        "n_features": 13,
+        "test_rmse": 5.817987762949628,
+        "test_mae": 4.708626052057726,
+        "test_r2": 0.8746695911006138
+      },
+      {
+        "feature_set": "All features incl. 10 synthetic noise",
+        "n_features": 23,
+        "test_rmse": 5.8270628744928095,
+        "test_mae": 4.768620110442507,
+        "test_r2": 0.8742782961868745
+      }
+    ]
+  },
+  "important_note": "ROC/AUC is used only in the separate classification extension; it is not a regression metric."
+}

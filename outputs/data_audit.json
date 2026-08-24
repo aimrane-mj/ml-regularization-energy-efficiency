@@ -1,0 +1,11 @@
+{
+  "rows": 200,
+  "columns_including_target": 24,
+  "features": 23,
+  "noise_features": 10,
+  "missing_values": 0,
+  "duplicates": 0,
+  "target_min": 102.9546364,
+  "target_max": 195.9335498,
+  "target_mean": 146.11197615
+}

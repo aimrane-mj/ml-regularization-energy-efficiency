@@ -1,0 +1,37 @@
+{
+  "alpha": 0.16102620275609392,
+  "test_rmse": 5.817987762949628,
+  "test_mae": 4.708626052057726,
+  "test_r2": 0.8746695911006138,
+  "features": [
+    "Wall_Area",
+    "Roof_Area",
+    "Window_Area",
+    "Overall_Height",
+    "Outdoor_Temperature",
+    "Humidity",
+    "Orientation_East",
+    "Orientation_North",
+    "Orientation_South",
+    "Orientation_West",
+    "Glazing_Type_Type_A",
+    "Glazing_Type_Type_B",
+    "Glazing_Type_Type_C"
+  ],
+  "ablation": [
+    {
+      "feature_set": "Interpretable features only",
+      "n_features": 13,
+      "test_rmse": 5.817987762949628,
+      "test_mae": 4.708626052057726,
+      "test_r2": 0.8746695911006138
+    },
+    {
+      "feature_set": "All features incl. 10 synthetic noise",
+      "n_features": 23,
+      "test_rmse": 5.8270628744928095,
+      "test_mae": 4.768620110442507,
+      "test_r2": 0.8742782961868745
+    }
+  ]
+}
