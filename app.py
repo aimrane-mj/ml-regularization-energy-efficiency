@@ -7,22 +7,16 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from sklearn.base import clone
-from sklearn.linear_model import Lasso
-from sklearn.model_selection import learning_curve, train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler
-
-
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "energy_efficiency_lasso.joblib"
 META_PATH = ROOT / "models" / "deployment_metadata.json"
-DATA_PATH = ROOT / "data" / "efficacite_energetique_Dataset.csv"
+DATA_AUDIT_PATH = ROOT / "outputs" / "data_audit.json"
 HOLDOUT_PATH = ROOT / "outputs" / "holdout_results.csv"
 CV_PATH = ROOT / "outputs" / "repeated_cv_results.csv"
 ABLATION_PATH = ROOT / "outputs" / "feature_ablation_results.csv"
-STABILITY_PATH = ROOT / "outputs" / "lasso_feature_stability.csv"
+ACTUAL_PRED_FIGURE = ROOT / "outputs" / "figures" / "best_model_actual_vs_predicted.png"
+STABILITY_FIGURE = ROOT / "outputs" / "figures" / "lasso_feature_stability.png"
+LEARNING_CURVE_FIGURE = ROOT / "outputs" / "figures" / "learning_curve.png"
 
 
 st.set_page_config(
@@ -264,11 +258,13 @@ st.markdown(
 required = [
     MODEL_PATH,
     META_PATH,
-    DATA_PATH,
+    DATA_AUDIT_PATH,
     HOLDOUT_PATH,
     CV_PATH,
     ABLATION_PATH,
-    STABILITY_PATH,
+    ACTUAL_PRED_FIGURE,
+    STABILITY_FIGURE,
+    LEARNING_CURVE_FIGURE,
 ]
 missing = [str(p.relative_to(ROOT)) for p in required if not p.exists()]
 if missing:
@@ -285,11 +281,10 @@ def load_model():
 def load_tables():
     return {
         "meta": json.loads(META_PATH.read_text(encoding="utf-8")),
-        "data": pd.read_csv(DATA_PATH),
+        "data_audit": json.loads(DATA_AUDIT_PATH.read_text(encoding="utf-8")),
         "holdout": pd.read_csv(HOLDOUT_PATH),
         "cv": pd.read_csv(CV_PATH),
         "ablation": pd.read_csv(ABLATION_PATH),
-        "stability": pd.read_csv(STABILITY_PATH),
     }
 
 
@@ -297,11 +292,10 @@ model = load_model()
 tables = load_tables()
 
 meta = tables["meta"]
-df = tables["data"]
+data_audit = tables["data_audit"]
 holdout = tables["holdout"]
 cv = tables["cv"]
 ablation = tables["ablation"]
-stability = tables["stability"]
 
 best = holdout.sort_values("test_rmse").iloc[0]
 cv_best = cv.sort_values("cv_test_rmse_mean").iloc[0]
@@ -344,93 +338,6 @@ def model_comparison_figure():
     return fig
 
 
-@st.cache_data
-def deployment_diagnostics():
-    features = meta["features"]
-    X = df[features]
-    y = df["Energy_Efficiency_Rating"]
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=.2, random_state=42
-    )
-
-    predicted = model.predict(X_test)
-
-    sizes, train_scores, val_scores = learning_curve(
-        clone(model),
-        X,
-        y,
-        cv=4,
-        scoring="neg_root_mean_squared_error",
-        train_sizes=np.linspace(.25, 1.0, 6),
-        n_jobs=1,
-    )
-
-    return {
-        "y_test": y_test.to_numpy(),
-        "predicted": np.asarray(predicted),
-        "sizes": np.asarray(sizes),
-        "train_rmse": -train_scores.mean(axis=1),
-        "val_rmse": -val_scores.mean(axis=1),
-    }
-
-
-diag = deployment_diagnostics()
-
-
-def actual_pred_figure():
-    fig, ax = plt.subplots(figsize=(7.4, 5.6))
-    fig.patch.set_facecolor(PLOT_BG)
-    y_true = diag["y_test"]
-    pred = diag["predicted"]
-
-    ax.scatter(y_true, pred, s=42, alpha=.88, color=PLOT_YELLOW)
-    mn = min(float(y_true.min()), float(pred.min()))
-    mx = max(float(y_true.max()), float(pred.max()))
-    ax.plot([mn, mx], [mn, mx], "--", color=PLOT_YELLOW_2, linewidth=1.3)
-    ax.set_xlabel("Actual rating")
-    ax.set_ylabel("Predicted rating")
-    ax.set_title("LASSO / ACTUAL VS PREDICTED", loc="left", fontweight="bold")
-    prepare_ax(ax)
-    fig.tight_layout()
-    return fig
-
-
-def stability_figure():
-    top = stability.head(14).sort_values("selection_frequency")
-    fig, ax = plt.subplots(figsize=(7.4, 5.8))
-    fig.patch.set_facecolor(PLOT_BG)
-    ax.barh(top["feature"], top["selection_frequency"], color=PLOT_YELLOW)
-    ax.set_xlim(0, 1.02)
-    ax.set_xlabel("Selection frequency")
-    ax.set_title("LASSO / FEATURE STABILITY", loc="left", fontweight="bold")
-    prepare_ax(ax)
-    fig.tight_layout()
-    return fig
-
-
-def learning_curve_figure():
-    fig, ax = plt.subplots(figsize=(7.4, 5.6))
-    fig.patch.set_facecolor(PLOT_BG)
-    ax.plot(
-        diag["sizes"], diag["train_rmse"],
-        "o-", color=PLOT_YELLOW, linewidth=2, label="Train RMSE"
-    )
-    ax.plot(
-        diag["sizes"], diag["val_rmse"],
-        "o--", color=PLOT_YELLOW_2, linewidth=2, label="Validation RMSE"
-    )
-    ax.set_xlabel("Training examples")
-    ax.set_ylabel("RMSE")
-    ax.set_title("LASSO / LEARNING CURVE", loc="left", fontweight="bold")
-    legend = ax.legend(frameon=False)
-    for label in legend.get_texts():
-        label.set_color(PLOT_WHITE)
-    prepare_ax(ax)
-    fig.tight_layout()
-    return fig
-
-
 # ---------- Header ----------
 st.markdown(
     '<div class="author-line">Aimrane Mejhoudi / Machine Learning / Master D3SI · S1</div>',
@@ -444,18 +351,18 @@ st.write(
     "which strategy generalizes best when the dataset is small and contains irrelevant inputs?"
 )
 st.caption(
-    "The interface is only a presentation layer. The saved metrics, dataset and deployment model are unchanged."
+    "The interface is a presentation layer built from the saved model, metrics and figures. "
+    "The raw academic CSV is not required to run the public demo."
 )
 
 # ---------- Summary ----------
 m1, m2, m3, m4, m5 = st.columns(5)
 with m1:
-    st.metric("Rows", f"{len(df):,}")
+    st.metric("Rows", f"{data_audit['rows']:,}")
 with m2:
-    st.metric("Predictors", len([c for c in df.columns if c != "Energy_Efficiency_Rating"]))
+    st.metric("Predictors", data_audit["features"])
 with m3:
-    noise_count = sum(c.startswith("Noise_Feature") for c in df.columns)
-    st.metric("Synthetic noise", noise_count)
+    st.metric("Synthetic noise", data_audit["noise_features"])
 with m4:
     st.metric("Best holdout", best["model"])
 with m5:
@@ -524,17 +431,23 @@ st.write(
 
 c1, c2 = st.columns(2, gap="medium")
 with c1:
-    fig = actual_pred_figure()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    st.image(
+        ACTUAL_PRED_FIGURE,
+        caption="Holdout predictions from the stored evaluation run.",
+        use_container_width=True,
+    )
 with c2:
-    fig = stability_figure()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    st.image(
+        STABILITY_FIGURE,
+        caption="Feature-selection frequency across 120 bootstrap samples.",
+        use_container_width=True,
+    )
 
-fig = learning_curve_figure()
-st.pyplot(fig, use_container_width=True)
-plt.close(fig)
+st.image(
+    LEARNING_CURVE_FIGURE,
+    caption="Training and validation RMSE for the deployment Lasso model.",
+    use_container_width=True,
+)
 
 # ---------- 04 ----------
 st.markdown("## 04 — Prediction")
